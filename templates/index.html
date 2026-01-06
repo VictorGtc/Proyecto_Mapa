@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Proyecto de Mapas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <h1>Calculadora de Rutas - Proyecto 2026</h1>
+    
+    <div id="contenedor-principal">
+        <div id="controles">
+            <input type="text" id="origen" placeholder="Punto de origen">
+            <input type="text" id="destino" placeholder="Punto de destino">
+            <button onclick="calcularRuta()">Calcular Ruta</button>
+        </div>
+
+        <div id="map" style="height: 500px; width: 100%;"></div>
+    </div>
+    <script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ config['GOOGLE_MAPS_API_KEY'] }}&callback=initMap" async defer></script>
+</body>
+</html>
