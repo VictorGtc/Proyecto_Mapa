@@ -1,0 +1,164 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<style>
+    /* Contenedor principal con fondo de gradiente animado oscuro */
+    .hero-section {
+        position: relative;
+        min-height: 90vh;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+        background: radial-gradient(circle at top right, #1e293b, #0f172a);
+        color: white;
+        margin-top: -24px; /* Ajuste para eliminar espacios con el navbar */
+    }
+
+    /* Esferas de luz animadas en el fondo */
+    .blob {
+        position: absolute;
+        width: 500px;
+        height: 500px;
+        background: linear-gradient(135deg, rgba(13, 110, 253, 0.15) 0%, rgba(13, 202, 240, 0.15) 100%);
+        filter: blur(80px);
+        border-radius: 50%;
+        z-index: 0;
+        animation: move 25s infinite alternate;
+    }
+
+    @keyframes move {
+        from { transform: translate(-15%, -15%); }
+        to { transform: translate(25%, 25%); }
+    }
+
+    .content-overlay {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Estilo de Tarjetas de Cristal (Glassmorphism) */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 24px;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .glass-card:hover {
+        transform: translateY(-12px);
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(13, 110, 253, 0.5);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+
+    /* Botón Principal Llamativo */
+    .btn-massive {
+        padding: 20px 50px;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 50px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        transition: all 0.3s ease;
+        box-shadow: 0 10px 30px rgba(13, 110, 253, 0.3);
+    }
+
+    .btn-massive:hover {
+        transform: scale(1.05) translateY(-3px);
+        box-shadow: 0 15px 40px rgba(13, 110, 253, 0.5);
+    }
+
+    /* Números de pasos con gradiente */
+    .stat-number {
+        font-size: 2.8rem;
+        font-weight: 900;
+        background: linear-gradient(45deg, #0d6efd, #0dcaf0);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        line-height: 1;
+    }
+
+    .floating-img {
+        transition: transform 0.1s ease-out;
+    }
+</style>
+
+<div class="hero-section">
+    <div class="blob"></div>
+    <div class="blob" style="bottom: -100px; right: -100px; animation-delay: -7s; background: linear-gradient(135deg, rgba(13, 202, 240, 0.1) 0%, rgba(13, 110, 253, 0.1) 100%);"></div>
+
+    <div class="container content-overlay">
+        <div class="row align-items-center py-5">
+            
+            <div class="col-lg-6 mb-5 mb-lg-0" data-aos="fade-right" data-aos-duration="1000">
+                <span class="badge bg-primary mb-3 px-3 py-2 rounded-pill shadow-sm">
+                    <i class="bi bi-cpu-fill me-1"></i> SISTEMA DE GRAFOS ACTIVO
+                </span>
+                <h1 class="display-1 fw-bolder mb-4">
+                    Optimiza tus <span class="text-info">Trayectorias</span>
+                </h1>
+                <p class="lead text-white-50 mb-5 fs-4">
+                    Calcula distancias precisas utilizando algoritmos de grafos personalizados. Almacena y gestiona cada registro geográfico con un motor MySQL de alta eficiencia.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{{ url_for('map.index') }}" class="btn btn-primary btn-massive">
+                        <i class="bi bi-geo-alt-fill me-2"></i> Abrir Mapa Interactivo
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-6 text-center" data-aos="zoom-in-left" data-aos-duration="1200">
+                <div class="position-relative">
+                    <img src="{{ url_for('static', filename='img/hero_mapa.png') }}" 
+                         alt="GeoMap Hero" 
+                         class="img-fluid floating-img" 
+                         style="filter: drop-shadow(0 20px 60px rgba(0,0,0,0.6)); max-height: 500px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mt-5">
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="glass-card p-5 h-100">
+                    <div class="stat-number mb-3">01</div>
+                    <h4 class="fw-bold text-white">Algoritmos Propios</h4>
+                    <p class="text-white-50">Implementación de estructuras de datos avanzada para la búsqueda de rutas óptimas.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="glass-card p-5 h-100">
+                    <div class="stat-number mb-3">02</div>
+                    <h4 class="fw-bold text-white">Gestión MySQL</h4>
+                    <p class="text-white-50">Persistencia robusta mediante SQLAlchemy para asegurar que tus datos nunca se pierdan.</p>
+                </div>
+            </div>
+            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="glass-card p-5 h-100">
+                    <div class="stat-number mb-3">03</div>
+                    <h4 class="fw-bold text-white">Panel de Control</h4>
+                    <p class="text-white-50">Acceso administrativo completo para supervisar usuarios y auditoría de historiales.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Script para el efecto de flotación suave de la imagen
+    document.addEventListener('DOMContentLoaded', function() {
+        const img = document.querySelector('.floating-img');
+        if(img) {
+            let angle = 0;
+            function animate() {
+                angle += 0.015;
+                const y = Math.sin(angle) * 20;
+                img.style.transform = `translateY(${y}px)`;
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+    });
+</script>
+{% endblock %}

@@ -3,22 +3,231 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi Proyecto de Mapas</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>Calculadora de Rutas - GeoMap</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        .main-container { background: white; padding: 30px; border-radius: 15px; margin-top: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        #map { height: 450px; width: 100%; border-radius: 12px; border: 1px solid #ddd; z-index: 1; }
+        .accordion-button:not(.collapsed) { background-color: #e8f5e9; color: #198754; box-shadow: none; }
+        .accordion-item { border-radius: 12px !important; overflow: hidden; border: 1px solid #dee2e6; }
+        #result-panel { border-left: 5px solid #0dcaf0; transition: all 0.3s ease; }
+        .badge-distancia { background-color: #e3f2fd; color: #0d47a1; font-weight: 600; }
+        .btn-clear { background-color: #f8f9fa; border: 1px solid #ddd; color: #666; }
+        .btn-clear:hover { background-color: #e9ecef; }
+    </style>
 </head>
 <body>
-    <h1>Calculadora de Rutas - Proyecto 2026</h1>
-    
-    <div id="contenedor-principal">
-        <div id="controles">
-            <input type="text" id="origen" placeholder="Punto de origen">
-            <input type="text" id="destino" placeholder="Punto de destino">
-            <button onclick="calcularRuta()">Calcular Ruta</button>
+
+    <nav class="navbar navbar-dark bg-dark mb-4 shadow-sm">
+        <div class="container-fluid">
+            <span class="navbar-brand">📍 Mi Gestor de Rutas</span>
+            <div class="d-flex align-items-center">
+                <span class="text-light me-3 small">Hola, {{ current_user.nombre }}</span>
+                {% if current_user.rol == 'admin' %}
+                <a href="{{ url_for('admin.panel_admin') }}" class="btn btn-primary btn-sm me-2">🛡️ Admin</a>
+                {% endif %}
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm">Cerrar Sesión</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container main-container">
+        <h2 class="text-center mb-4">Calculadora de Rutas</h2>
+
+        <div class="row g-3 mb-4 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Origen</label>
+                <input id="origin-input" class="form-control" type="text" placeholder="Haz clic en el mapa o escribe">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-bold">Destino</label>
+                <input id="destination-input" class="form-control" type="text" placeholder="Segundo clic en el mapa">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-bold">Modo</label>
+                <select id="travel-mode" class="form-select">
+                    <option value="driving">🚗 Carro</option>
+                    <option value="walking">🚶 Caminando</option>
+                    <option value="cycling">🚴 Bici</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button id="calculate-btn" class="btn btn-success w-100 fw-bold">Calcular</button>
+            </div>
+            <div class="col-md-2">
+                <button onclick="document.getElementById('origin-input').value=''; document.getElementById('destination-input').value='';" class="btn btn-clear w-100">Limpiar</button>
+            </div>
         </div>
 
-        <div id="map" style="height: 500px; width: 100%;"></div>
+        <div id="result-panel" class="alert alert-info d-none shadow-sm mb-3">
+            <div class="d-flex align-items-center">
+                <div class="me-3 fs-3" id="result-icon">📍</div>
+                <div>
+                    <h6 class="mb-0 fw-bold">Resumen del viaje</h6>
+                    <span id="result-text" class="small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="map" class="mb-4"></div>
+
+        <div class="accordion shadow-sm mb-5" id="accordionHistorial">
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHistorial">
+                        🕒 Ver Historial de Viajes
+                    </button>
+                </h2>
+                <div id="collapseHistorial" class="accordion-collapse collapse">
+                    <div class="accordion-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Origen</th>
+                                        <th>Destino</th>
+                                        <th>Distancia</th>
+                                        <th>Fecha</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for r in rutas_usuario %}
+                                    <tr>
+                                        <td class="ps-3">{{ r.origen }}</td>
+                                        <td>{{ r.destino }}</td>
+                                        <td><span class="badge badge-distancia">{{ r.distancia }}</span></td>
+                                        <td class="small text-muted">{{ r.fecha.strftime('%d/%m/%Y %H:%M') if r.fecha else 'N/A' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 shadow-lg mb-5" style="background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(0, 0, 0, 0.1); backdrop-filter: blur(10px); border-radius: 15px;">
+            <div class="d-flex align-items-center mb-3">
+                <div class="me-3" style="font-size: 2.5rem; color: #0d6efd;">
+                    <i class="bi bi-diagram-3-fill"></i>
+                </div>
+                <div>
+                    <h3 class="mb-0 fw-bold" style="color: #1a1c2c;">Estructura del Grafo</h3>
+                    <p class="small mb-0" style="color: #4a4a4a; font-weight: 500;">Visualización de rutas mediante Nodos y Aristas</p>
+                </div>
+            </div>
+
+            <div id="grafo-container" 
+                 data-grafo='{{ grafo_json | safe }}'
+                 style="width: 100%; height: 500px; background: #f8f9fa; border-radius: 15px; border: 2px dashed #dee2e6;">
+            </div>
+            
+            <div class="mt-4 d-flex flex-wrap gap-4">
+                <div class="small d-flex align-items-center" style="color: #2b2d42; font-weight: 600;">
+                    <span class="badge rounded-pill me-2" style="background-color: #0d6efd; width: 12px; height: 12px;"> </span> Ubicación (Nodo)
+                </div>
+                <div class="small d-flex align-items-center" style="color: #2b2d42; font-weight: 600;">
+                    <span class="badge rounded-pill me-2" style="background-color: #ff5722; width: 12px; height: 12px;"> </span> Ruta Dijkstra (Activa)
+                </div>
+            </div>
+        </div>
     </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    
     <script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
-    <script src="https://maps.googleapis.com/maps/api/js?key={{ config['GOOGLE_MAPS_API_KEY'] }}&callback=initMap" async defer></script>
+
+    <script>
+        var nodosDataSet, aristasDataSet, network;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.getElementById('grafo-container');
+            
+            // Leemos el JSON desde el atributo del HTML, esto es 100% seguro y sin errores
+            const rawDataString = container.getAttribute('data-grafo');
+            let rawData;
+            
+            try {
+                rawData = JSON.parse(rawDataString);
+            } catch (e) {
+                console.error("Error al parsear el grafo:", e);
+                rawData = { nodes: [], edges: [] };
+            }
+            
+            if (rawData && rawData.nodes && rawData.nodes.length > 0) {
+                nodosDataSet = new vis.DataSet(rawData.nodes);
+                aristasDataSet = new vis.DataSet(rawData.edges);
+
+                const data = { nodes: nodosDataSet, edges: aristasDataSet };
+
+                const options = {
+                    nodes: {
+                        shape: 'dot',
+                        size: 16,
+                        font: { size: 12, color: '#333' },
+                        borderWidth: 2,
+                        color: { background: '#0d6efd', border: '#084298' }
+                    },
+                    edges: {
+                        width: 2,
+                        color: { color: '#0dcaf0' },
+                        arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+                        font: { size: 10, align: 'top' }
+                    },
+                    physics: { enabled: true, barnesHut: { gravitationalConstant: -2000, springLength: 150 } }
+                };
+
+                network = new vis.Network(container, data, options);
+            } else {
+                container.innerHTML = `
+                    <div class="h-100 d-flex flex-column align-items-center justify-content-center text-muted">
+                        <i class="bi bi-info-circle mb-2" style="font-size: 2rem;"></i>
+                        <span>No hay rutas guardadas. El grafo aparecerá cuando registres viajes.</span>
+                    </div>`;
+            }
+        });
+
+        function actualizarColoresGrafo(caminoCorto) {
+            if(!nodosDataSet || !aristasDataSet) return;
+
+            const nodosReset = nodosDataSet.get().map(n => ({
+                id: n.id,
+                color: { background: '#0d6efd', border: '#084298' }
+            }));
+            nodosDataSet.update(nodosReset);
+
+            const aristasReset = aristasDataSet.get().map(e => ({
+                id: e.id,
+                color: { color: '#0dcaf0' },
+                width: 2
+            }));
+            aristasDataSet.update(aristasReset);
+
+            const nodosUpdate = caminoCorto.map(nodoId => ({
+                id: nodoId,
+                color: { background: '#ff5722', border: '#e64a19' }
+            }));
+            nodosDataSet.update(nodosUpdate);
+
+            let aristasUpdate = [];
+            for (let i = 0; i < caminoCorto.length - 1; i++) {
+                const u = caminoCorto[i];
+                const v = caminoCorto[i+1];
+                const arista = aristasDataSet.get({
+                    filter: a => (a.from === u && a.to === v) || (a.from === v && a.to === u)
+                })[0];
+                if (arista) aristasUpdate.push({ id: arista.id, color: '#ff5722', width: 4 });
+            }
+            aristasDataSet.update(aristasUpdate);
+        }
+    </script>
 </body>
 </html>

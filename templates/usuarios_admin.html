@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; }
+        .user-container { margin-top: 40px; }
+        .card-users { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .table thead { background-color: #343a40; color: white; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark shadow">
+    <div class="container-fluid">
+        <span class="navbar-brand mb-0 h1">🛡️ Admin: Gestión de Usuarios</span>
+        <div class="d-flex align-items-center">
+            <a href="{{ url_for('admin.panel_admin') }}" class="btn btn-warning btn-sm me-3 fw-bold text-dark">
+                🔙 Volver al Historial de Rutas
+            </a>
+            <a href="{{ url_for('map.index') }}" class="btn btn-outline-light btn-sm me-2">Volver al Mapa</a>
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">Cerrar Sesión</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container user-container">
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="card card-users overflow-hidden">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0">Cuentas Registradas en el Sistema</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Nombre</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                        <tr>
+                            <td class="ps-4 text-muted">#{{ u.id }}</td>
+                            <td><strong>{{ u.nombre }}</strong></td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                <span class="badge {{ 'bg-danger' if u.rol == 'admin' else 'bg-primary' }}">
+                                    {{ u.rol }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <button class="btn btn-sm btn-outline-warning me-1" data-bs-toggle="modal" data-bs-target="#modalEditar{{ u.id }}">
+                                    ✏️ Editar
+                                </button>
+
+                                {% if u.id != current_user.id %}
+                                <a href="{{ url_for('admin.eliminar_usuario', id=u.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Estás seguro de eliminar a este usuario?')">
+                                    🗑️ Eliminar
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="modalEditar{{ u.id }}" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <form action="{{ url_for('admin.editar_usuario') }}" method="POST">
+                                    <div class="modal-content text-start">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Editar Usuario #{{ u.id }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="id" value="{{ u.id }}">
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Nombre Completo</label>
+                                                <input type="text" name="nombre" class="form-control" value="{{ u.nombre }}" required>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Correo Electrónico</label>
+                                                <input type="email" name="email" class="form-control" value="{{ u.email }}" required>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Rol del Sistema</label>
+                                                <select name="rol" class="form-select">
+                                                    <option value="user" {{ 'selected' if u.rol == 'user' }}>User</option>
+                                                    <option value="admin" {{ 'selected' if u.rol == 'admin' }}>Admin</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                            <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
