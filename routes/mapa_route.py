@@ -79,8 +79,6 @@ def calcular_ruta_corta():
     origen_buscado = data.get('origen')
     destino_buscado = data.get('destino')
 
-    # 1. Construir el diccionario de distancias que necesita Dijkstra
-    # Usamos historialusuario que es el nombre real de tu clase
     rutas_db = historialusuario.query.filter_by(usuario_id=current_user.id).all()
     
     grafo_algoritmo = {}
@@ -94,8 +92,7 @@ def calcular_ruta_corta():
             continue
 
     try:
-        # 2. Llamar a dijkstra con los 3 argumentos (grafo, inicio, fin)
-        # Importante: dijkstra devuelve (ruta, distancia)
+
         ruta_nodos, _ = nx(grafo_algoritmo, origen_buscado, destino_buscado)
         
         if not ruta_nodos:
@@ -111,7 +108,7 @@ def calcular_ruta_corta():
 @map_bp.route('/obtener-historial-json')
 @login_required
 def obtener_historial_json():
-    # Usamos 'usuario_id' que es el nombre en tu modelo historialusuario
+
     rutas_db = historialusuario.query.filter_by(usuario_id=current_user.id).order_by(historialusuario.fecha.desc()).all()
     
     lista_rutas = []
@@ -128,6 +125,6 @@ def obtener_historial_json():
 @map_bp.route('/obtener-grafo-json')
 @login_required
 def obtener_grafo_json():
-    # Esta función ahora recibirá los datos frescos de la lógica
+
     grafo_data = generar_grafo_para_usuario(current_user.id)
     return jsonify(grafo_data)

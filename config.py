@@ -1,6 +1,5 @@
 import os
 class Config:
-    # La direccion de donde esta la base de datos
     SQLALCHEMY_DATABASE_URI= 'mysql+pymysql://root:@localhost:3307/proyecto_mapas'
     # Apagamos el monitoreo de cambios en la base de datos para poder ahorrar recursos
     SQLALCHEMY_TRACK_MODIFICATIONS= False

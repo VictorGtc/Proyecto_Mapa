@@ -1,4 +1,4 @@
-// --- 1. CONFIGURACIÓN INICIAL DEL MAPA ---
+
 var map = L.map('map').setView([-1.8312, -78.1834], 6);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors'
@@ -6,7 +6,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 var markerOrigen, markerDestino, rutaActual;
 
-// --- 2. LÓGICA DE CLIC EN EL MAPA ---
+
 map.on('click', function(e) {
     const lat = e.latlng.lat.toFixed(6);
     const lng = e.latlng.lng.toFixed(6);
@@ -35,9 +35,9 @@ map.on('click', function(e) {
     }
 });
 
-// --- 3. FUNCIÓN PARA REFRESCAR CONTENIDO (SIN RECARGAR PÁGINA) ---
+
 function refrescarContenidoVisual() {
-    // Refrescar la tabla de historial
+
     fetch('/obtener-historial-json')
         .then(res => res.json())
         .then(data => {
@@ -56,7 +56,7 @@ function refrescarContenidoVisual() {
             }
         });
 
-    // Refrescar el Grafo visualmente
+
     fetch('/obtener-grafo-json')
         .then(res => res.json())
         .then(data => {
@@ -67,7 +67,7 @@ function refrescarContenidoVisual() {
         });
 }
 
-// --- 4. FUNCIÓN PARA GUARDAR EN BASE DE DATOS ---
+
 function guardarEnBaseDatos(o, d, dist) {
     fetch('/guardar-rutas', {
         method: 'POST',
@@ -77,11 +77,10 @@ function guardarEnBaseDatos(o, d, dist) {
     .then(response => response.json())
     .then(data => {
         console.log("Guardado en historial correctamente.");
-        refrescarContenidoVisual(); // Actualiza historial y grafo al instante
+        refrescarContenidoVisual(); 
     });
 }
 
-// --- 5. FUNCIÓN PARA RESALTAR DIJKSTRA EN EL GRAFO ---
 function resaltarDijkstraEnGrafo(o, d) {
     fetch('/calcular-ruta-corta', {
         method: 'POST',
@@ -93,7 +92,6 @@ function resaltarDijkstraEnGrafo(o, d) {
         if (data.status === 'success' && data.ruta.length > 0) {
             let rutaNodos = data.ruta;
 
-            // Resetear colores (Gris para destacar el nuevo camino)
             let updateNodos = nodosDataSet.get().map(n => ({ 
                 id: n.id, 
                 color: { background: '#d3d3d3', border: '#a9a9a9' } 
@@ -104,7 +102,6 @@ function resaltarDijkstraEnGrafo(o, d) {
                 width: 1 
             }));
 
-            // Resaltar la ruta óptima en Naranja
             rutaNodos.forEach(nodoId => {
                 updateNodos.push({ 
                     id: nodoId, 
@@ -113,7 +110,7 @@ function resaltarDijkstraEnGrafo(o, d) {
                 });
             });
 
-            // Resaltar las conexiones
+
             for (let i = 0; i < rutaNodos.length - 1; i++) {
                 let u = rutaNodos[i];
                 let v = rutaNodos[i+1];
@@ -134,7 +131,7 @@ function resaltarDijkstraEnGrafo(o, d) {
     .catch(err => console.log("Error al resaltar Dijkstra:", err));
 }
 
-// --- 6. FUNCIÓN PRINCIPAL DE CÁLCULO ---
+
 async function calcularRuta() {
     const origenTexto = document.getElementById('origin-input').value;
     const destinoTexto = document.getElementById('destination-input').value;
@@ -146,7 +143,7 @@ async function calcularRuta() {
     }
 
     try {
-        // 1. Geocoding
+
         const resO = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${origenTexto}`);
         const dataO = await resO.json();
         const resD = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${destinoTexto}`);
@@ -157,11 +154,10 @@ async function calcularRuta() {
         const p1 = [dataO[0].lat, dataO[0].lon];
         const p2 = [dataD[0].lat, dataD[0].lon];
 
-        // Normalización: Extraemos solo el nombre de la ciudad/lugar para el grafo
+
         const nombreO = dataO[0].display_name.split(',')[0];
         const nombreD = dataD[0].display_name.split(',')[0];
 
-        // 2. Marcadores
         if (markerOrigen) map.removeLayer(markerOrigen);
         if (markerDestino) map.removeLayer(markerDestino);
         markerOrigen = L.marker(p1).addTo(map).bindPopup("Origen: " + nombreO).openPopup();
@@ -184,7 +180,6 @@ async function calcularRuta() {
             const m = Math.floor((seg % 3600) / 60);
             const tiempoTxt = h > 0 ? `${h}h ${m}min` : `${m}min`;
 
-            // 4. Actualizar Panel
             const iconos = { driving: '🚗', walking: '🚶', cycling: '🚴' };
             const colores = { driving: '#2980b9', walking: '#27ae60', cycling: '#f39c12' };
             
@@ -192,14 +187,12 @@ async function calcularRuta() {
             document.getElementById('result-text').innerHTML = `Distancia: <strong>${distKm} km</strong> | Tiempo: <strong>${tiempoTxt}</strong>`;
             document.getElementById('result-panel').classList.remove('d-none');
 
-            // 5. Dibujar Ruta en el Mapa
             if (rutaActual) map.removeLayer(rutaActual);
             rutaActual = L.geoJSON(ruta.geometry, {
                 style: { color: colores[modoViaje], weight: 6, opacity: 0.8 }
             }).addTo(map);
             map.fitBounds(rutaActual.getBounds());
 
-            // 6. Guardar y Resaltar (Usando nombres limpios)
             guardarEnBaseDatos(nombreO, nombreD, `${distKm} km (${tiempoTxt})`);
             resaltarDijkstraEnGrafo(nombreO, nombreD);
         }
